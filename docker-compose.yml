@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  backend:
+    build: ./backend
+    command: gunicorn newsportal.wsgi:application --bind 0.0.0.0:8000 --reload
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+    ports:
+      - "8001:8000"
+    expose:
+      - 8000
+    depends_on:
+      - db
+    environment:
+      - POSTGRES_NAME=newsdb
+      - POSTGRES_USER=newsuser
+      - POSTGRES_PASSWORD=newspass
+      - POSTGRES_HOST=db
+      - POSTGRES_PORT=5432
+      - DEBUG=1
+      - SECRET_KEY=your-production-secret-key
+      - ALLOWED_HOSTS=localhost,127.0.0.1
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: newsdb
+      POSTGRES_USER: newsuser
+      POSTGRES_PASSWORD: newspass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    volumes:
+      - ./media:/usr/share/nginx/html/media:ro
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  media_data:
